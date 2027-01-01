@@ -5,7 +5,7 @@ module.exports = {
   extra: {
     ...(base.extra || {}),
     eas: {
-      projectId: process.env.EAS_PROJECT_ID || undefined
+      projectId: '98177845-876e-49c6-9f4a-bf5615cea74d'
     }
   }
 };
