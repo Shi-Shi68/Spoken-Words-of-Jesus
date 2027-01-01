@@ -33,16 +33,13 @@ jobs:
       - name: Check required cloud configuration
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
         run: |
           test -n "$EXPO_TOKEN" || (echo "Missing GitHub Actions secret EXPO_TOKEN" && exit 1)
-          test -n "$EAS_PROJECT_ID" || (echo "Missing GitHub Actions secret EAS_PROJECT_ID" && exit 1)
 
       - name: Build Android APK
         if: inputs.platform == 'all' || inputs.platform == 'android'
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
         run: |
           npx --yes eas-cli@latest build --platform android --profile android-apk --non-interactive --wait
           BUILD_ID=$(npx --yes eas-cli@latest build:list --platform android --profile android-apk --status finished --limit 1 --non-interactive --json | jq -r '.[0].id')
