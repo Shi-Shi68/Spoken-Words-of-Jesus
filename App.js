@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView, View, Text, TextInput, Pressable, ScrollView, StyleSheet, StatusBar, Linking } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { sayings, gospels } from './src/data/sayings';
@@ -40,6 +41,20 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [book, setBook] = useState('All');
   const [savedIds, setSavedIds] = useState([]);
+  const [savedLoaded, setSavedLoaded] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem('spoken-words-saved-v1')
+      .then(value => { if (value) setSavedIds(JSON.parse(value)); })
+      .catch(() => {})
+      .finally(() => setSavedLoaded(true));
+  }, []);
+
+  useEffect(() => {
+    if (savedLoaded) {
+      AsyncStorage.setItem('spoken-words-saved-v1', JSON.stringify(savedIds)).catch(() => {});
+    }
+  }, [savedIds, savedLoaded]);
   const [webUrl, setWebUrl] = useState('https://www.biblegateway.com/passage/?search=John%2014&version=KJV');
 
   const toggleSaved = id => setSavedIds(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
