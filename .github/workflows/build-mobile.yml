@@ -54,7 +54,6 @@ jobs:
         if: inputs.platform == 'all' || inputs.platform == 'ios'
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
         run: |
           npx --yes eas-cli@latest build --platform ios --profile ios-ipa --non-interactive --wait
           BUILD_ID=$(npx --yes eas-cli@latest build:list --platform ios --profile ios-ipa --status finished --limit 1 --non-interactive --json | jq -r '.[0].id')
