@@ -1,0 +1,79 @@
+name: Build mobile apps
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Which app package should be built?
+        required: true
+        type: choice
+        options:
+          - all
+          - android
+          - ios
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Check required cloud configuration
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+        run: |
+          test -n "$EXPO_TOKEN" || (echo "Missing GitHub Actions secret EXPO_TOKEN" && exit 1)
+          test -n "$EAS_PROJECT_ID" || (echo "Missing GitHub Actions secret EAS_PROJECT_ID" && exit 1)
+
+      - name: Build Android APK
+        if: inputs.platform == 'all' || inputs.platform == 'android'
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+        run: |
+          npx --yes eas-cli@latest build --platform android --profile android-apk --non-interactive --wait
+          BUILD_ID=$(npx --yes eas-cli@latest build:list --platform android --profile android-apk --status finished --limit 1 --non-interactive --json | jq -r '.[0].id')
+          test -n "$BUILD_ID" && test "$BUILD_ID" != "null"
+          ARTIFACT_URL=$(npx --yes eas-cli@latest build:view "$BUILD_ID" --json | jq -r '.artifacts.buildUrl')
+          test -n "$ARTIFACT_URL" && test "$ARTIFACT_URL" != "null"
+          mkdir -p dist
+          curl --fail --location --silent --show-error -H "Authorization: Bearer $EXPO_TOKEN" "$ARTIFACT_URL" -o dist/Spoken-Words-of-Jesus.apk
+          file dist/Spoken-Words-of-Jesus.apk
+
+      - name: Build iOS IPA
+        if: inputs.platform == 'all' || inputs.platform == 'ios'
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+        run: |
+          npx --yes eas-cli@latest build --platform ios --profile ios-ipa --non-interactive --wait
+          BUILD_ID=$(npx --yes eas-cli@latest build:list --platform ios --profile ios-ipa --status finished --limit 1 --non-interactive --json | jq -r '.[0].id')
+          test -n "$BUILD_ID" && test "$BUILD_ID" != "null"
+          ARTIFACT_URL=$(npx --yes eas-cli@latest build:view "$BUILD_ID" --json | jq -r '.artifacts.buildUrl')
+          test -n "$ARTIFACT_URL" && test "$ARTIFACT_URL" != "null"
+          mkdir -p dist
+          curl --fail --location --silent --show-error -H "Authorization: Bearer $EXPO_TOKEN" "$ARTIFACT_URL" -o dist/Spoken-Words-of-Jesus.ipa
+          file dist/Spoken-Words-of-Jesus.ipa
+
+      - name: Publish packages to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="mobile-build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" dist/* \
+            --title "Spoken Words of Jesus - Build ${GITHUB_RUN_NUMBER}" \
+            --notes "Cloud-built app packages. Android APK and/or iOS IPA are attached to this release." \
+            --target "$GITHUB_SHA"
