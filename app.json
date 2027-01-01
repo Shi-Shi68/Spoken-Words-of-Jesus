@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Spoken Words of Jesus",
+    "slug": "spoken-words-of-jesus",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.shishicreates.spokenwordsofjesus"
+    },
+    "android": {
+      "package": "com.shishicreates.spokenwordsofjesus"
+    }
+  }
+}
